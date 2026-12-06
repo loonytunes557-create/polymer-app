@@ -13,6 +13,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Checkout Buildozer repository
+        uses: actions/checkout@v4
+        with:
+          repository: kivy/buildozer
+          path: buildozer-src
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -27,8 +33,8 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install cython==0.29.36
-          git clone --depth 1 https://github.com /tmp/buildozer
-          pip install /tmp/buildozer
+          pip install ./buildozer-src
+          rm -rf ./buildozer-src
 
       - name: Prepare SDK and install Build-Tools 34.0.0
         run: |
