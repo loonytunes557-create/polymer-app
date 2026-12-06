@@ -7,7 +7,7 @@ source.dir = .
 source.include_exts = py,png,jpg,jpeg,kv,atlas,json,txt
 version = 1.0
 
-requirements = python3, pygame, numpy==v1.26.4
+requirements = python3, pygame, numpy
 
 orientation = landscape
 fullscreen = 1
@@ -22,6 +22,7 @@ android.ndk = 25b
 android.build_tools = 34.0.0
 
 p4a.bootstrap = sdl2
+p4a.branch = release-2024.01.21
 android.accept_sdk_license = True
 android.no_compile_pyo = False
 android.debug_artifact = apk
