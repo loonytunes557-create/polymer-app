@@ -7,7 +7,7 @@ source.dir = .
 source.include_exts = py,png,jpg,jpeg,kv,atlas,json,txt
 version = 1.0
 
-requirements = python3, pygame-ce, numpy
+requirements = python3, pygame-ce, numpy==1.26.4
 
 orientation = landscape
 fullscreen = 1
@@ -16,7 +16,6 @@ android.allow_backup = True
 android.permissions = WRITE_EXTERNAL_STORAGE
 android.archs = arm64-v8a
 
-# Минимальный API 24 обязателен для сборки numpy
 android.minapi = 24
 android.api = 34
 android.ndk = 25b
