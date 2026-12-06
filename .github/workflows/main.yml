@@ -26,12 +26,13 @@ jobs:
       - name: Install Buildozer and Cython
         run: |
           pip install --upgrade pip
-          pip install buildozer cython==0.29.36
+          pip install git+https://github.com cython==0.29.36
 
       - name: Prepare SDK and install Build-Tools 34.0.0
         run: |
           yes | buildozer -v android debug || true
-          yes | ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root="$HOME/.buildozer/android/platform/android-sdk" "build-tools;34.0.0" "platforms;android-33"
+          SDK_MANAGER=$(find ~/.buildozer -name "sdkmanager" | head -n 1)
+          yes | "$SDK_MANAGER" --sdk_root="$HOME/.buildozer/android/platform/android-sdk" "build-tools;34.0.0" "platforms;android-33"
 
       - name: Build APK with Buildozer
         run: |
