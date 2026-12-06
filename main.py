@@ -1,4 +1,3 @@
-
 import pygame
 import numpy as np
 import colorsys
@@ -7,20 +6,27 @@ import json
 import os
 import glob
 from datetime import datetime
+
 # main.py — Физика полимеров (Android, сенсорное управление)
-# Модель Кремера-Греста + BAOAB + поля + кросс-связи + ПВДФ
-# Сборка APK: Buildozer + pygame-ce
-IS_ANDROID = hasattr(sys, 'getandroidapilevel')
+IS_ANDROID = hasattr(sys, 'getandroidapilevel') or ('ANDROID_ARGUMENT' in os.environ)
 
 # ============================================================
-# ИНИЦИАЛИЗАЦИЯ И РАЗМЕРЫ
+# ИНИЦИАЛИЗАЦИЯ И ОКНО
 # ============================================================
 pygame.init()
-info = pygame.display.Info()
-WIDTH, HEIGHT = info.current_w, info.current_h
-if not IS_ANDROID:
-    WIDTH = min(WIDTH, 1000)
-    HEIGHT = min(HEIGHT, 800)
+pygame.font.init()
+
+if IS_ANDROID:
+    screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+    WIDTH, HEIGHT = screen.get_size()
+else:
+    info = pygame.display.Info()
+    WIDTH = min(info.current_w, 1000)
+    HEIGHT = min(info.current_h, 800)
+    screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.RESIZABLE)
+
+pygame.display.set_caption("Физика полимеров")
+clock = pygame.time.Clock()
 
 FPS = 60
 SAVE_DIR = "saves"
@@ -49,68 +55,63 @@ EFIELD_E = 0.12
 PICK_RADIUS = 3.0
 CL_K = 80.0
 CL_R0 = 1.5
-PVDF_SPIN_RATE   = 6.0
-PVDF_COUPLING    = 3.0
-PVDF_J           = 2.0
+PVDF_SPIN_RATE = 6.0
+PVDF_COUPLING = 3.0
+PVDF_J = 2.0
 PVDF_ARROW_SCALE = 1.3
 FIELD_DEFAULT_RADIUS = 5.0
-FIELD_FORCE_SCALE    = 8.0
-FIELD_PICK_RADIUS    = 2.0
+FIELD_FORCE_SCALE = 8.0
+FIELD_PICK_RADIUS = 2.0
 
 INTER_MODES = [
-    ("нет",      0.0),
-    ("слабое",   0.3),
-    ("обычное",  1.0),
-    ("сильное",  3.0),
+    ("нет", 0.0),
+    ("слабое", 0.3),
+    ("обычное", 1.0),
+    ("сильное", 3.0),
 ]
 
-# ============================================================
-# ОКНО
-# ============================================================
-if IS_ANDROID:
-    screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.FULLSCREEN)
-else:
-    screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.RESIZABLE)
-pygame.display.set_caption("Физика полимеров")
-clock = pygame.time.Clock()
-
 _font = {}
+
 def F(s, b=False):
+    s = max(10, int(s))
     k = (s, b)
     if k not in _font:
-        _font[k] = pygame.font.SysFont("segoeui", s, bold=b)
+        fnt = pygame.font.SysFont("sans", s, bold=b)
+        if fnt is None:
+            fnt = pygame.font.Font(None, s)
+        _font[k] = fnt
     return _font[k]
 
 def _ui_scale():
-    return max(1.0, HEIGHT / 800.0)
+    return max(0.85, HEIGHT / 800.0)
 
 def _rebuild_fonts():
     global f_xs, f_s, f_b, f_h, f_help_small, f_help_hdr, f_btn
     _font.clear()
     s = _ui_scale()
-    f_xs         = F(int(12 * s))
-    f_s          = F(int(13 * s))
-    f_b          = F(int(17 * s), True)
-    f_h          = F(int(22 * s), True)
+    f_xs = F(int(12 * s))
+    f_s = F(int(13 * s))
+    f_b = F(int(17 * s), True)
+    f_h = F(int(22 * s), True)
     f_help_small = F(int(11 * s))
-    f_help_hdr   = F(int(13 * s), True)
-    f_btn        = F(int(16 * s), True)
+    f_help_hdr = F(int(13 * s), True)
+    f_btn = F(int(16 * s), True)
 
 _rebuild_fonts()
 
-BG_COLOR     = (8, 9, 12)
+BG_COLOR = (8, 9, 12)
 BEAD_OUTLINE = (0, 0, 0)
-UI_BG        = (16, 18, 26)
-UI_LINE      = (60, 70, 90)
-TEXT_COLOR   = (225, 230, 240)
-TEXT_DIM     = (150, 165, 190)
-TRAP_COLOR   = (255, 230, 120)
+UI_BG = (16, 18, 26)
+UI_LINE = (60, 70, 90)
+TEXT_COLOR = (225, 230, 240)
+TEXT_DIM = (150, 165, 190)
+TRAP_COLOR = (255, 230, 120)
 ANCHOR_COLOR = (140, 220, 255)
-FIELD_COLOR  = (100, 200, 255)
-CL_COLOR     = (255, 200, 60)
+FIELD_COLOR = (100, 200, 255)
+CL_COLOR = (255, 200, 60)
 CL_SEL_COLOR = (255, 255, 255)
-BTN_COLOR    = (40, 50, 70)
-BTN_ACTIVE   = (80, 140, 200)
+BTN_COLOR = (40, 50, 70)
+BTN_ACTIVE = (80, 140, 200)
 
 # ============================================================
 # СОСТОЯНИЕ
@@ -201,8 +202,7 @@ reset_simulation()
 # ============================================================
 def get_save_dir():
     if IS_ANDROID:
-        base = os.environ.get('ANDROID_PRIVATE',
-                              '/data/data/org.example.polymer/files')
+        base = os.environ.get('ANDROID_PRIVATE', '/data/data/org.example.polymersim/files')
         return os.path.join(base, SAVE_DIR)
     return SAVE_DIR
 
@@ -222,7 +222,8 @@ def save_state(filename=None):
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         filename = os.path.join(get_save_dir(), f"polymer_{ts}.json")
     data = {
-        'format': 'polymer-sim', 'version': 2,
+        'format': 'polymer-sim',
+        'version': 2,
         'pos': pos.tolist(),
         'vel': vel.tolist(),
         'spins': spins.tolist() if spins is not None else None,
@@ -261,23 +262,23 @@ def load_state(filename):
         if data.get('format') != 'polymer-sim':
             raise ValueError("неизвестный формат")
         st = data['state']
-        state['n_chains']         = int(st['n_chains'])
-        state['n_per_chain']      = int(st['n_per_chain'])
-        state['temperature']      = float(st['temperature'])
-        state['zoom']             = float(st['zoom'])
-        state['trapped_bead']     = st['trapped_bead']
-        state['shear_flow']       = bool(st['shear_flow'])
-        state['gravity']          = bool(st['gravity'])
-        state['efield']           = bool(st['efield'])
-        state['inter_mode']       = int(st['inter_mode'])
+        state['n_chains'] = int(st['n_chains'])
+        state['n_per_chain'] = int(st['n_per_chain'])
+        state['temperature'] = float(st['temperature'])
+        state['zoom'] = float(st['zoom'])
+        state['trapped_bead'] = st['trapped_bead']
+        state['shear_flow'] = bool(st['shear_flow'])
+        state['gravity'] = bool(st['gravity'])
+        state['efield'] = bool(st['efield'])
+        state['inter_mode'] = int(st['inter_mode'])
         state['cross_link_first'] = st['cross_link_first']
-        state['anchored']         = {int(k): tuple(v) for k, v in st['anchored'].items()}
-        state['cross_links']      = [list(p) for p in st['cross_links']]
-        state['field_sources']    = [dict(s) for s in st.get('field_sources', [])]
-        state['pvdf_on']          = bool(st.get('pvdf_on', False))
-        state['P_polarization']   = float(st.get('P_polarization', 0.0))
-        state['creating_field']   = None
-        state['field_edit_mode']  = False
+        state['anchored'] = {int(k): tuple(v) for k, v in st['anchored'].items()}
+        state['cross_links'] = [list(p) for p in st['cross_links']]
+        state['field_sources'] = [dict(s) for s in st.get('field_sources', [])]
+        state['pvdf_on'] = bool(st.get('pvdf_on', False))
+        state['P_polarization'] = float(st.get('P_polarization', 0.0))
+        state['creating_field'] = None
+        state['field_edit_mode'] = False
 
         pos = np.array(data['pos'], dtype=np.float64)
         vel = np.array(data['vel'], dtype=np.float64)
@@ -294,8 +295,8 @@ def load_state(filename):
             for i in range(state['n_per_chain'] - 1):
                 bi.append(start + i)
                 bj.append(start + i + 1)
-        bond_i   = np.array(bi, dtype=np.int64)
-        bond_j   = np.array(bj, dtype=np.int64)
+        bond_i = np.array(bi, dtype=np.int64)
+        bond_j = np.array(bj, dtype=np.int64)
         chain_id = np.repeat(np.arange(state['n_chains']), state['n_per_chain'])
 
         _toast("Загружено")
