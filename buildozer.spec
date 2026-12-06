@@ -7,7 +7,7 @@ source.dir = .
 source.include_exts = py,png,jpg,jpeg,kv,atlas,json,txt
 version = 1.0
 
-requirements = python3, pygame-ce, numpy==v1.26.4
+requirements = python3, pygame, numpy==v1.26.4
 
 orientation = landscape
 fullscreen = 1
