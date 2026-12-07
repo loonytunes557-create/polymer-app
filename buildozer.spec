@@ -7,7 +7,7 @@ source.dir = .
 source.include_exts = py,png,jpg,jpeg,kv,atlas,json,txt
 version = 1.0
 
-requirements = python3, pygame==2.5.2, numpy
+requirements = python3, sdl2_image, sdl2_mixer, sdl2_ttf, pygame==2.5.2, numpy
 
 orientation = landscape
 fullscreen = 1
